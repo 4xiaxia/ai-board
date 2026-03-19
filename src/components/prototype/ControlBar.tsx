@@ -52,7 +52,7 @@ function ControlBar({
         {/* 临时：测试捕获按钮 */}
         {onTestCapture && (
           <button type="button" className={styles.button} onClick={onTestCapture} disabled={!hasContent}>
-            测试捕获
+            截图
           </button>
         )}
         <button type="button" className={`${styles.button} ${styles.buttonPrimary}`} onClick={onExport} disabled={!hasContent}>

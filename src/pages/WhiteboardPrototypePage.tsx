@@ -3,6 +3,7 @@ import ControlBar from '../components/prototype/ControlBar';
 import TimelinePanel from '../components/prototype/TimelinePanel';
 import BoardStage from '../components/prototype/BoardStage';
 import SettingsPanel from '../components/prototype/SettingsPanel';
+import Toast from '../components/prototype/Toast';
 import { parseSubtitleFile } from '../utils/subtitleParser';
 import { analyzeSubtitles } from '../utils/aiAnalyzer';
 import { exportVideo, setCurrentMsHandlers } from '../utils/videoExporter';
@@ -45,6 +46,7 @@ function WhiteboardPrototypePage() {
   const [regenerationCount, setRegenerationCount] = useState<number>(0);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
   const boardStageRef = useRef<HTMLDivElement | null>(null);
 
   const initial = loadSettings;
@@ -295,7 +297,7 @@ function WhiteboardPrototypePage() {
 
   const handleExport = useCallback(async () => {
     if (!boardStageRef.current) {
-      alert('找不到白板元素');
+      setToast({ message: '找不到白板元素', type: 'error' });
       return;
     }
 
@@ -323,12 +325,12 @@ function WhiteboardPrototypePage() {
         getCurrentMs: () => currentMs,
         setCurrentMs: (ms) => setCurrentMs(ms),
       });
-      alert('视频导出成功！');
+      setToast({ message: '视频导出成功！', type: 'success' });
     } catch (err) {
       console.error('导出失败:', err);
       const message = err instanceof Error ? err.message : '视频导出失败';
       if (message !== '用户取消了保存') {
-        alert(message);
+        setToast({ message: '导出失败: ' + message, type: 'error' });
       }
     } finally {
       setIsExporting(false);
@@ -393,6 +395,14 @@ function WhiteboardPrototypePage() {
             <p className={styles.exportPercent}>{Math.round(exportProgress)}%</p>
           </div>
         </div>
+      )}
+
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
       )}
     </main>
   );

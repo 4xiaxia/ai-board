@@ -104,7 +104,7 @@ function SettingsPanel({
           type="text"
           value={requestUrl}
           onChange={(event: ChangeEvent<HTMLInputElement>) => onRequestUrlChange(event.target.value)}
-          placeholder="https://api.example.com/v1/chat/completions"
+          placeholder="https://api.example.com/v1"
         />
       </div>
       <div className={styles.group}>

@@ -38,14 +38,14 @@ export class VideoRecorder {
     // 标记需要捕获的时刻
     const captureTimestamps = new Set<number>();
 
-    // 1. 每个元素出现前后 500ms 需要捕获
+    // 1. 每个元素出现前后 1000ms 需要捕获
     boardRows.forEach(row => {
       const appearMs = row.appearAtMs;
-      const startMs = Math.max(0, appearMs - 500);
-      const endMs = Math.min(totalDurationMs, appearMs + 500);
+      const startMs = Math.max(0, appearMs - 1000);
+      const endMs = Math.min(totalDurationMs, appearMs + 1000);
 
-      // 在这个时间段内每隔 100ms 捕获一次（10fps）
-      for (let t = startMs; t <= endMs; t += 100) {
+      // 在这个时间段内每隔 33ms 捕获一次（30fps）
+      for (let t = startMs; t <= endMs; t += 33) {
         const frameIndex = Math.round(t / frameInterval);
         const frameTime = frameIndex * frameInterval;
         captureTimestamps.add(frameTime);

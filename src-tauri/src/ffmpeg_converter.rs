@@ -35,7 +35,7 @@ pub fn convert_webm_to_mp4(webm_data: &str, output_path: &str) -> Result<(), Str
 }
 
 pub fn convert_webm_to_mp4_from_file(input_path: &str, output_path: &str) -> Result<(), String> {
-    // 直接调用 ffmpeg 转换文件，使用 copy 编码避免重新编码丢帧
+    // 直接调用 ffmpeg 转换文件
     let output = Command::new("ffmpeg")
         .args(&[
             "-i", input_path,
@@ -43,8 +43,8 @@ pub fn convert_webm_to_mp4_from_file(input_path: &str, output_path: &str) -> Res
             "-preset", "medium",
             "-crf", "23",
             "-pix_fmt", "yuv420p",
-            "-r", "30",  // 强制输出帧率为 30fps
-            "-vsync", "cfr",  // 使用恒定帧率
+            "-r", "30",
+            "-vsync", "cfr",
             "-y",
             output_path,
         ])
