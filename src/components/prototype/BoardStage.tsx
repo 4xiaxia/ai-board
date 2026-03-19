@@ -97,7 +97,12 @@ function renderMarkedText(text: string, mark?: BoardRow['mark']) {
       return (
         <>
           {text.slice(0, idx)}
-          <span className={styles.circledWord}>{mark.text}</span>
+          <span className={styles.circledWord}>
+            {mark.text}
+            <svg className={styles.circleDecoration} viewBox="0 0 100 50" preserveAspectRatio="none">
+              <ellipse cx="50" cy="25" rx="48" ry="23" fill="none" stroke="#a855f7" strokeWidth="3" />
+            </svg>
+          </span>
           {text.slice(idx + mark.text.length)}
         </>
       );
@@ -111,7 +116,10 @@ function renderMarkedText(text: string, mark?: BoardRow['mark']) {
         return (
           <>
             {text.slice(0, idx)}
-            <span className={styles.highlightWord}>{mark.text}</span>
+            <span className={styles.highlightWord}>
+              {mark.text}
+              <span className={styles.highlightDecoration} />
+            </span>
             {text.slice(idx + mark.text.length)}
           </>
         );
@@ -125,25 +133,15 @@ function renderMarkedText(text: string, mark?: BoardRow['mark']) {
       return (
         <>
           {text.slice(0, idx)}
-          <span className={styles.highlightBox}>{mark.text}</span>
+          <span className={styles.highlightBox}>
+            {mark.text}
+          </span>
           {text.slice(idx + mark.text.length)}
         </>
       );
     }
   }
 
-  if (mark.type === 'star' && mark.text) {
-    const idx = text.indexOf(mark.text);
-    if (idx !== -1) {
-      return (
-        <>
-          {text.slice(0, idx)}
-          <span className={styles.starWord}>{mark.text}</span>
-          {text.slice(idx + mark.text.length)}
-        </>
-      );
-    }
-  }
 
   if (mark.type === 'wavy_line' && mark.text) {
     const idx = text.indexOf(mark.text);
@@ -151,7 +149,13 @@ function renderMarkedText(text: string, mark?: BoardRow['mark']) {
       return (
         <>
           {text.slice(0, idx)}
-          <span className={styles.wavyWord}>{mark.text}</span>
+          <span className={styles.wavyWord}>
+            {mark.text}
+            <svg className={styles.wavyDecoration} viewBox="0 0 100 10" preserveAspectRatio="none">
+              <path d="M0,5 Q5,0 10,5 T20,5 T30,5 T40,5 T50,5 T60,5 T70,5 T80,5 T90,5 T100,5"
+                    fill="none" stroke="#ef4444" strokeWidth="3" />
+            </svg>
+          </span>
           {text.slice(idx + mark.text.length)}
         </>
       );
@@ -167,7 +171,6 @@ function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 
     row.mark.type === 'circle' ||
     row.mark.type === 'underline' ||
     row.mark.type === 'highlight_box' ||
-    row.mark.type === 'star' ||
     row.mark.type === 'wavy_line'
   ) && row.mark.text;
 
@@ -220,7 +223,6 @@ function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 
           {row.listItems.map((item, idx) => (
             <div key={idx} className={styles.listItem}>
               {row.listStyle === 'number' && <span className={styles.listNumber}>{idx + 1}.</span>}
-              {row.listStyle === 'star' && <span className={styles.listStar}>★</span>}
               {(!row.listStyle || row.listStyle === 'bullet') && <span className={styles.listBullet} />}
               <span>{item}</span>
             </div>
@@ -261,17 +263,33 @@ function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 
             />
           )}
           {row.mark && row.mark.type === 'dashed_line' && (
-            <span className={styles.dashedLine} />
+            <span className={styles.dashedLine}>
+              <svg className={styles.dashedLineDecoration} viewBox="0 0 100 2" preserveAspectRatio="none">
+                <line x1="0" y1="1" x2="100" y2="1" stroke="#d1d5db" strokeWidth="2" strokeDasharray="4,4" />
+              </svg>
+            </span>
           )}
           {row.mark && row.mark.type === 'arrow_both' && (
             <div className={styles.markArrowBoth}>
               <span className={styles.arrowBothText}>{row.mark.leftText || '左侧'}</span>
-              <span className={styles.arrowBothLine} />
+              <svg className={styles.arrowBothLine} viewBox="0 0 50 10" preserveAspectRatio="none">
+                <path d="M4,1 L0,5 L4,9 M0,5 L50,5 M46,1 L50,5 L46,9" fill="none" stroke="#111111" strokeWidth="2" opacity="0.75" />
+              </svg>
               <span className={styles.arrowBothText}>{row.mark.rightText || '右侧'}</span>
             </div>
           )}
           {row.mark && (row.mark.type === 'arrow_right' || row.mark.type === 'arrow_down') && (
-            <span className={`${styles.mark} ${styles[`markArrow${row.mark.type === 'arrow_right' ? 'Right' : 'Down'}`]}`} />
+            <span className={`${styles.mark} ${styles[`markArrow${row.mark.type === 'arrow_right' ? 'Right' : 'Down'}`]}`}>
+              {row.mark.type === 'arrow_right' ? (
+                <svg className={styles.arrowDecoration} viewBox="0 0 20 10">
+                  <path d="M0,5 L15,5 M11,1 L15,5 L11,9" fill="none" stroke="#111111" strokeWidth="2" />
+                </svg>
+              ) : (
+                <svg className={styles.arrowDecoration} viewBox="0 0 10 20">
+                  <path d="M5,5 L5,15 M1,11 L5,15 L9,11" fill="none" stroke="#111111" strokeWidth="2" />
+                </svg>
+              )}
+            </span>
           )}
         </>
       )}
@@ -432,7 +450,11 @@ export default function BoardStage({ currentMs, boardRows, fontSize, fontFileNam
         {currentPageItems.map(item => (
           <Fragment key={item.key}>
             {item.kind === 'connector' ? (
-              <div className={`${styles.flowConnector} ${TONE_CLASS_MAP[item.tone]}`} />
+              <div className={`${styles.flowConnector} ${TONE_CLASS_MAP[item.tone]}`}>
+                <svg className={styles.connectorArrow} viewBox="0 0 10 30" preserveAspectRatio="none">
+                  <path d="M5,0 L5,25 M1,21 L5,25 L9,21" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.7" />
+                </svg>
+              </div>
             ) : (
               renderBoardRow(item.row, onRowTextChange)
             )}
@@ -448,7 +470,11 @@ export default function BoardStage({ currentMs, boardRows, fontSize, fontFileNam
             }}
           >
             {item.kind === 'connector' ? (
-              <div className={`${styles.flowConnector} ${TONE_CLASS_MAP[item.tone]}`} />
+              <div className={`${styles.flowConnector} ${TONE_CLASS_MAP[item.tone]}`}>
+                <svg className={styles.connectorArrow} viewBox="0 0 10 30" preserveAspectRatio="none">
+                  <path d="M5,0 L5,25 M1,21 L5,25 L9,21" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.7" />
+                </svg>
+              </div>
             ) : (
               renderBoardRow(item.row)
             )}

@@ -10,6 +10,7 @@ interface ControlBarProps {
   onExport: () => void;
   onSeek: (nextMs: number) => void;
   hasContent: boolean;
+  onTestCapture?: () => void; // 临时：测试捕获
 }
 
 function ControlBar({
@@ -21,6 +22,7 @@ function ControlBar({
   onExport,
   onSeek,
   hasContent,
+  onTestCapture, // 临时：测试捕获
 }: ControlBarProps) {
   const progressPercent = totalMs > 0 ? Math.round((currentMs / totalMs) * 100) : 0;
 
@@ -47,6 +49,12 @@ function ControlBar({
         <button type="button" className={styles.button} onClick={onTogglePlay} disabled={!hasContent}>
           {isPlaying ? '暂停' : '播放'}
         </button>
+        {/* 临时：测试捕获按钮 */}
+        {onTestCapture && (
+          <button type="button" className={styles.button} onClick={onTestCapture} disabled={!hasContent}>
+            测试捕获
+          </button>
+        )}
         <button type="button" className={`${styles.button} ${styles.buttonPrimary}`} onClick={onExport} disabled={!hasContent}>
           导出视频
         </button>

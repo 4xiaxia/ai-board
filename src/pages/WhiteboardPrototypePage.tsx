@@ -194,6 +194,105 @@ function WhiteboardPrototypePage() {
     }
   }, [boardRows]);
 
+  // 临时：测试捕获功能
+  const handleTestCapture = useCallback(async () => {
+    if (!boardStageRef.current) {
+      alert('找不到白板元素');
+      return;
+    }
+
+    try {
+      // 使用当前进度条时间，不跳转
+      console.log('[测试] 捕获当前时间:', currentMs, 'ms');
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // 找到 .board 元素（不含头像）
+      const boardElement = boardStageRef.current.querySelector('[class*="board"]') as HTMLElement;
+      if (!boardElement) {
+        alert('找不到 board 元素');
+        return;
+      }
+
+      // 使用 dom-to-image-more 替代 html2canvas
+      const domtoimage = (await import('dom-to-image-more')).default;
+
+      // 先获取原始尺寸，使用 3 倍分辨率提高清晰度
+      const rect = boardElement.getBoundingClientRect();
+      console.log('[测试] board 元素尺寸:', rect.width, 'x', rect.height);
+
+      const dataUrl = await domtoimage.toPng(boardElement, {
+        width: rect.width * 3,
+        height: rect.height * 3,
+        style: {
+          transform: 'scale(3)',
+          transformOrigin: 'top left',
+        },
+        filter: (element: Element) => {
+          // 忽略 measureLayer
+          if (!element || !element.classList) return true;
+          return !element.classList.contains('measureLayer') &&
+                 element.getAttribute('aria-hidden') !== 'true';
+        },
+      });
+
+      // 加载图片
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+
+      console.log('[测试] 捕获图片尺寸:', img.width, 'x', img.height);
+
+      // 创建 9:16 的目标 canvas
+      const targetCanvas = document.createElement('canvas');
+      targetCanvas.width = 1080;
+      targetCanvas.height = 1920;
+      const ctx = targetCanvas.getContext('2d')!;
+
+      // 绘制背景
+      ctx.fillStyle = '#f7f8fa';
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      // 直接按 9:16 比例缩放填充
+      const targetRatio = 9 / 16;
+      const sourceRatio = img.width / img.height;
+
+      let drawWidth, drawHeight, drawX, drawY;
+
+      if (sourceRatio > targetRatio) {
+        // 源图更宽，以高度为准
+        drawHeight = 1920;
+        drawWidth = img.width * (1920 / img.height);
+        drawX = (1080 - drawWidth) / 2;
+        drawY = 0;
+      } else {
+        // 源图更高，以宽度为准
+        drawWidth = 1080;
+        drawHeight = img.height * (1080 / img.width);
+        drawX = 0;
+        drawY = (1920 - drawHeight) / 2;
+      }
+
+      // 绘制内容
+      ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+
+      // 下载截图（文件名包含时间）
+      const timeSeconds = Math.floor(currentMs / 1000);
+      const link = document.createElement('a');
+      link.download = `test-capture-${timeSeconds}s.png`;
+      link.href = targetCanvas.toDataURL('image/png');
+      link.click();
+
+      console.log(`[测试] 已下载 ${timeSeconds} 秒截图`);
+      alert(`截图已下载（${timeSeconds}秒）`);
+    } catch (error) {
+      console.error('[测试] 捕获失败:', error);
+      alert('捕获失败: ' + (error as Error).message);
+    }
+  }, [currentMs]);
+
   const handleExport = useCallback(async () => {
     if (!boardStageRef.current) {
       alert('找不到白板元素');
@@ -216,13 +315,13 @@ function WhiteboardPrototypePage() {
         },
         onPlaybackControl: (action) => {
           if (action === 'play') {
-            setCurrentMs(0);
             setPlaybackStatus('playing');
           } else if (action === 'stop') {
             setPlaybackStatus('idle');
           }
         },
         getCurrentMs: () => currentMs,
+        setCurrentMs: (ms) => setCurrentMs(ms),
       });
       alert('视频导出成功！');
     } catch (err) {
@@ -248,6 +347,7 @@ function WhiteboardPrototypePage() {
         onExport={handleExport}
         onSeek={handleSeek}
         hasContent={subtitleCues.length > 0}
+        onTestCapture={handleTestCapture} // 临时：测试捕获
       />
 
       <section className={styles.contentGrid}>

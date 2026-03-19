@@ -1,4 +1,3 @@
-import { invoke } from '@tauri-apps/api/core';
 import { VideoRecorder } from './videoRecorder';
 import type { BoardRow, SubtitleCue } from '../shared/types/timeline';
 
@@ -12,12 +11,11 @@ interface ExportOptions {
   onProgress?: (progress: number) => void;
   onPlaybackControl?: (action: 'play' | 'pause' | 'stop') => void;
   getCurrentMs?: () => number;
+  setCurrentMs?: (ms: number) => void;
 }
 
-let activeRecorder: VideoRecorder | null = null;
-
 export async function exportVideo(options: ExportOptions): Promise<void> {
-  const { stageElement, totalDurationMs, onProgress, onPlaybackControl, getCurrentMs } = options;
+  const { stageElement, boardRows, totalDurationMs, onProgress, setCurrentMs } = options;
 
   console.log('[导出] 开始录制视频');
 
@@ -32,103 +30,65 @@ export async function exportVideo(options: ExportOptions): Promise<void> {
 
   try {
     // 创建录制器
-    activeRecorder = new VideoRecorder({
+    const recorder = new VideoRecorder({
       element: stageElement,
+      boardRows,
+      totalDurationMs,
       fps: 30,
-      onProgress: (timeMs) => {
-        if (onProgress) {
-          const progress = Math.min(100, Math.round((timeMs / totalDurationMs) * 100));
-          onProgress(progress);
-        }
-      },
+      onProgress,
     });
 
-    // 开始录制
-    await activeRecorder.start();
-    console.log('[导出] 录制器已启动');
+    // 监听时间跳转事件
+    const seekHandler = (e: Event) => {
+      const ms = (e as CustomEvent).detail.ms;
+      if (setCurrentMs) {
+        setCurrentMs(ms);
+      }
+    };
+    window.addEventListener('video-recorder-seek', seekHandler);
 
-    // 触发播放
-    if (onPlaybackControl) {
-      onPlaybackControl('play');
-    }
+    // 开始录制（会自动捕获关键帧）
+    console.log('[导出] 开始捕获关键帧...');
+    const videoBlob = await recorder.start();
 
-    // 等待播放完成
-    await waitForPlaybackComplete(totalDurationMs, getCurrentMs);
+    // 移除监听
+    window.removeEventListener('video-recorder-seek', seekHandler);
 
-    // 停止录制
-    const videoBlob = await activeRecorder.stop();
-    activeRecorder = null;
     console.log('[导出] 录制完成，视频大小:', videoBlob.size);
 
-    // 停止播放
-    if (onPlaybackControl) {
-      onPlaybackControl('stop');
-    }
-
-    // 将 blob 转为 ArrayBuffer
-    const arrayBuffer = await videoBlob.arrayBuffer();
-    const uint8Array = new Uint8Array(arrayBuffer);
-
-    // 调用 Tauri 后端保存视频
-    console.log('[导出] 调用后端保存视频');
-    await invoke('save_recorded_video', {
-      request: {
-        video_data: Array.from(uint8Array),
-        output_path: outputPath,
-      },
-    });
-
+    // 使用 Rust 后端调用 ffmpeg 转换
+    console.log('[导出] 开始转换为 mp4...');
+    await convertToMp4WithRust(videoBlob, outputPath, onProgress);
     console.log('[导出] 导出成功');
   } catch (error) {
     console.error('[导出] 导出失败:', error);
-
-    // 清理录制器
-    if (activeRecorder) {
-      try {
-        await activeRecorder.stop();
-      } catch (e) {
-        console.error('[导出] 停止录制器失败:', e);
-      }
-      activeRecorder = null;
-    }
-
-    // 停止播放
-    if (onPlaybackControl) {
-      onPlaybackControl('stop');
-    }
-
     throw error;
   }
 }
 
-async function waitForPlaybackComplete(
-  totalDurationMs: number,
-  getCurrentMs?: () => number
-): Promise<void> {
-  return new Promise((resolve) => {
-    const checkInterval = 100;
-    let elapsed = 0;
+async function convertToMp4WithRust(webmBlob: Blob, outputPath: string, onProgress?: (progress: number) => void): Promise<void> {
+  const { invoke } = await import('@tauri-apps/api/core');
 
-    const timer = setInterval(() => {
-      // 如果提供了 getCurrentMs，使用实际播放进度
-      if (getCurrentMs) {
-        const currentMs = getCurrentMs();
-        if (currentMs >= totalDurationMs) {
-          clearInterval(timer);
-          resolve();
-          return;
-        }
-      } else {
-        // 否则使用计时器
-        elapsed += checkInterval;
-        if (elapsed >= totalDurationMs) {
-          clearInterval(timer);
-          resolve();
-          return;
-        }
-      }
-    }, checkInterval);
-  });
+  // 将 blob 转为 Uint8Array
+  const arrayBuffer = await webmBlob.arrayBuffer();
+  const uint8Array = new Uint8Array(arrayBuffer);
+  const dataArray = Array.from(uint8Array);
+
+  console.log('[转换] 调用 Rust 后端转换...');
+
+  try {
+    await invoke('convert_webm_to_mp4_with_temp', {
+      webmData: dataArray,
+      outputPath: outputPath
+    });
+
+    console.log('[转换] mp4 转换完成');
+    if (onProgress) {
+      onProgress(100);
+    }
+  } catch (error) {
+    throw new Error(`ffmpeg 转换失败: ${error}`);
+  }
 }
 
 async function getOutputPath(): Promise<string> {

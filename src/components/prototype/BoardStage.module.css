@@ -37,6 +37,8 @@
   flex-direction: column;
   gap: 0;
   scrollbar-width: none;
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 .board::-webkit-scrollbar { display: none; }
 
@@ -62,6 +64,11 @@
   gap: 2px;
   padding-right: 18px;
   animation: rowIn 300ms ease;
+  color: #111111 !important;
+}
+
+.row * {
+  color: #111111 !important;
 }
 
 /* ─── 行类型 ─── */
@@ -220,11 +227,6 @@
   min-width: 20px;
 }
 
-.listStar {
-  flex-shrink: 0;
-  color: #fbbf24;
-  font-size: 14px;
-}
 
 .rowFlow {
   margin-bottom: 0;
@@ -248,27 +250,28 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding: 2px 0;
+  padding: 0;
   animation: arrowGrow 260ms ease;
   transform-origin: top center;
 }
 
-.flowConnector::before {
-  content: '';
-  width: 2px;
-  height: 14px;
-  background: #111111;
-  opacity: 0.7;
+.connectorArrow {
+  width: 10px;
+  height: 30px;
+  display: block;
+  margin-left: -18px;
 }
 
-.flowConnector::after {
-  content: '';
-  width: 0;
-  height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 6px solid #111111;
-  opacity: 0.7;
+.connectorTopDecoration {
+  display: none;
+}
+
+.connectorLine {
+  display: none;
+}
+
+.connectorBottomDecoration {
+  display: none;
 }
 
 .rowFlow .rowText {
@@ -295,13 +298,37 @@
 
 /* 整行高亮（无 mark.text 时） */
 .highlightFull {
-  background-image: linear-gradient(to top, rgba(255, 225, 53, 0.45) 35%, transparent 35%);
+  position: relative;
+}
+
+.highlightFull::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 35%;
+  background: rgba(255, 225, 53, 0.45);
+  z-index: -1;
+  pointer-events: none;
 }
 
 /* 行内关键字高亮 */
 .highlightWord {
-  background-image: linear-gradient(to top, rgba(255, 225, 53, 0.5) 40%, transparent 40%);
+  display: inline-block;
+  position: relative;
   padding: 0 1px;
+}
+
+.highlightDecoration {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 100%;
+  height: 30%;
+  background: rgba(255, 225, 53, 0.55);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .markCircle {
@@ -310,12 +337,20 @@
 
 /* 行内关键字圆圈（荧光紫） */
 .circledWord {
-  display: inline;
-  outline: 2.5px solid #a855f7;
-  outline-offset: 3px;
-  border-radius: 50%;
+  display: inline-block;
+  position: relative;
   padding: 0 2px;
   animation: circlePop 340ms ease;
+}
+
+.circleDecoration {
+  position: absolute;
+  left: -4px;
+  top: -2px;
+  width: calc(100% + 8px);
+  height: calc(100% + 4px);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .rowTextCircled {
@@ -326,65 +361,50 @@
 /* 高亮框 */
 .highlightBox {
   display: inline-block;
-  border: 2px solid #fbbf24;
-  background: rgba(251, 191, 36, 0.08);
-  border-radius: 4px;
-  padding: 1px 4px;
+  position: relative;
+  padding: 2px 4px;
+  background: rgba(254, 243, 199, 0.6);
   animation: boxPop 320ms ease;
 }
 
-/* 星标 */
-.starWord {
-  display: inline;
-  position: relative;
-  padding-left: 18px;
+.highlightBoxDecoration {
+  display: none;
 }
 
-.starWord::before {
-  content: '★';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #fbbf24;
-  font-size: 14px;
-  animation: starPop 340ms ease;
-}
 
 /* 波浪线 */
 .wavyWord {
-  display: inline;
+  display: inline-block;
   position: relative;
   padding-bottom: 3px;
 }
 
-.wavyWord::after {
-  content: '';
+.wavyDecoration {
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 3px;
-  background-image: repeating-linear-gradient(
-    135deg,
-    #ef4444 0px,
-    #ef4444 2px,
-    transparent 2px,
-    transparent 4px
-  );
-  opacity: 0.7;
-  animation: wavyGrow 300ms ease;
+  bottom: -2px;
+  width: 100%;
+  height: 6px;
+  pointer-events: none;
 }
 
 /* 虚线 */
 .dashedLine {
   display: block;
   width: 100%;
-  height: 1px;
-  border-top: 2px dashed #d1d5db;
+  height: 10px;
   margin: 8px 0;
   opacity: 0.5;
   animation: lineGrow 280ms ease;
+  position: relative;
+}
+
+.dashedLineDecoration {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 2px;
 }
 
 /* 双向箭头 */
@@ -398,41 +418,25 @@
   color: #111111;
 }
 
+/* 双向箭头线 */
 .arrowBothLine {
-  display: block;
-  width: 30px;
-  height: 2px;
-  background: #111111;
-  position: relative;
-  opacity: 0.75;
-  animation: arrowGrow 280ms ease;
+  width: 50px;
+  height: 10px;
   flex-shrink: 0;
+  display: block;
+  animation: arrowGrow 280ms ease;
 }
 
-.arrowBothLine::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 0;
-  height: 0;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  border-right: 6px solid #111111;
+.arrowBothLeftDecoration {
+  display: none;
 }
 
-.arrowBothLine::after {
-  content: '';
-  position: absolute;
-  right: -1px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 0;
-  height: 0;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  border-left: 6px solid #111111;
+.arrowBothLineCenter {
+  display: none;
+}
+
+.arrowBothRightDecoration {
+  display: none;
 }
 
 .arrowBothText {
@@ -451,57 +455,47 @@
   display: none;
 }
 
-.markStar {
-  display: none;
-}
 
 .markArrowDown {
-  width: 2px;
-  height: 16px;
-  background: #111111;
+  display: block;
+  width: 100%;
+  height: 20px;
+  position: relative;
   margin-top: 3px;
   margin-bottom: 0;
-  position: relative;
-  opacity: 0.75;
   transform-origin: top center;
   animation: arrowGrow 280ms ease;
 }
 
-.markArrowDown::after {
-  content: '';
+.markArrowDown .arrowDecoration {
   position: absolute;
-  bottom: -5px;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 6px solid #111111;
+  width: 10px;
+  height: 20px;
+  display: block;
+  opacity: 0.7;
 }
 
 .markArrowRight {
   display: inline-block;
   width: 20px;
-  height: 1.5px;
-  background: #111111;
+  height: 10px;
   margin-top: 6px;
   position: relative;
-  opacity: 0.7;
   animation: arrowGrow 280ms ease;
 }
 
-.markArrowRight::after {
-  content: '';
+.markArrowRight .arrowDecoration {
   position: absolute;
-  right: -1px;
+  right: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 0;
-  height: 0;
-  border-top: 4px solid transparent;
-  border-bottom: 4px solid transparent;
-  border-left: 5px solid #111111;
+  width: 20px;
+  height: 10px;
+  display: block;
+  opacity: 0.7;
 }
 
 /* ─── 色调（统一文字黑色，仅 flow 边框保留色彩） ─── */
@@ -560,10 +554,6 @@
   to   { transform: scale(1);    opacity: 1; }
 }
 
-@keyframes starPop {
-  from { transform: translateY(-50%) scale(0); opacity: 0; }
-  to   { transform: translateY(-50%) scale(1); opacity: 1; }
-}
 
 @keyframes wavyGrow {
   from { width: 0; opacity: 0; }

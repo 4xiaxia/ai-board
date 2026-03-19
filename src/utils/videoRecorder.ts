@@ -1,215 +1,280 @@
 /**
- * 视频录制工具
- * 使用 MediaRecorder API 录制 DOM 元素
+ * 视频录制工具 - 关键帧优化版本
+ * 只在关键时刻捕获画面，其他帧复用
  */
+
+import type { BoardRow } from '../shared/types/timeline';
 
 export interface RecorderOptions {
   element: HTMLElement;
+  boardRows: BoardRow[];
+  totalDurationMs: number;
   fps?: number;
-  videoBitsPerSecond?: number;
-  onProgress?: (timeMs: number) => void;
+  onProgress?: (progress: number) => void;
+}
+
+interface KeyFrame {
+  timestampMs: number;
+  needCapture: boolean; // 是否需要真实捕获
 }
 
 export class VideoRecorder {
-  private mediaRecorder: MediaRecorder | null = null;
-  private stream: MediaStream | null = null;
-  private chunks: Blob[] = [];
-  private startTime: number = 0;
-  private progressTimer: number | null = null;
   private options: RecorderOptions;
+  private keyFrames: KeyFrame[] = [];
 
   constructor(options: RecorderOptions) {
     this.options = options;
+    this.calculateKeyFrames();
   }
 
-  async start(): Promise<void> {
-    const { element, fps = 30, videoBitsPerSecond = 5000000 } = this.options;
+  /**
+   * 计算所有关键帧时刻
+   */
+  private calculateKeyFrames(): void {
+    const { boardRows, totalDurationMs, fps = 30 } = this.options;
+    const frameInterval = 1000 / fps;
+    const totalFrames = Math.ceil(totalDurationMs / frameInterval);
 
-    // 使用 captureStream 捕获元素
-    // 注意：需要将元素渲染到 canvas 或使用 getDisplayMedia
-    try {
-      // 方案1：使用 canvas 捕获
-      const canvas = await this.elementToCanvas(element);
-      this.stream = canvas.captureStream(fps);
+    // 标记需要捕获的时刻
+    const captureTimestamps = new Set<number>();
 
-      // 创建 MediaRecorder
-      const mimeType = this.getSupportedMimeType();
-      this.mediaRecorder = new MediaRecorder(this.stream, {
-        mimeType,
-        videoBitsPerSecond,
-      });
+    // 1. 每个元素出现前后 500ms 需要捕获
+    boardRows.forEach(row => {
+      const appearMs = row.appearAtMs;
+      const startMs = Math.max(0, appearMs - 500);
+      const endMs = Math.min(totalDurationMs, appearMs + 500);
 
-      this.chunks = [];
-      this.startTime = Date.now();
-
-      this.mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          this.chunks.push(event.data);
-        }
-      };
-
-      this.mediaRecorder.start(100); // 每100ms收集一次数据
-
-      // 进度回调
-      if (this.options.onProgress) {
-        this.progressTimer = window.setInterval(() => {
-          const elapsed = Date.now() - this.startTime;
-          this.options.onProgress?.(elapsed);
-        }, 100);
+      // 在这个时间段内每隔 100ms 捕获一次（10fps）
+      for (let t = startMs; t <= endMs; t += 100) {
+        const frameIndex = Math.round(t / frameInterval);
+        const frameTime = frameIndex * frameInterval;
+        captureTimestamps.add(frameTime);
       }
-    } catch (error) {
-      console.error('录制启动失败:', error);
-      throw error;
-    }
-  }
-
-  async stop(): Promise<Blob> {
-    return new Promise((resolve, reject) => {
-      if (!this.mediaRecorder) {
-        reject(new Error('录制器未初始化'));
-        return;
-      }
-
-      this.mediaRecorder.onstop = () => {
-        const mimeType = this.mediaRecorder?.mimeType || 'video/webm';
-        const blob = new Blob(this.chunks, { type: mimeType });
-
-        // 清理
-        if (this.progressTimer) {
-          clearInterval(this.progressTimer);
-          this.progressTimer = null;
-        }
-        if (this.stream) {
-          this.stream.getTracks().forEach(track => track.stop());
-          this.stream = null;
-        }
-
-        // 停止 canvas 绘制
-        const canvas = this.stream?.getVideoTracks()[0]?.getSettings();
-        if ((canvas as any)?.__stopDrawing) {
-          (canvas as any).__stopDrawing();
-        }
-
-        resolve(blob);
-      };
-
-      this.mediaRecorder.stop();
     });
-  }
 
-  pause(): void {
-    if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
-      this.mediaRecorder.pause();
-      if (this.progressTimer) {
-        clearInterval(this.progressTimer);
-        this.progressTimer = null;
-      }
+    // 2. 生成所有帧，标记哪些需要捕获
+    this.keyFrames = [];
+    for (let i = 0; i < totalFrames; i++) {
+      const timestampMs = Math.round(i * frameInterval);
+      this.keyFrames.push({
+        timestampMs,
+        needCapture: captureTimestamps.has(timestampMs),
+      });
     }
+
+    console.log('[录制器] 总帧数:', totalFrames);
+    console.log('[录制器] 需要捕获的帧数:', captureTimestamps.size);
+    console.log('[录制器] 优化比例:', ((1 - captureTimestamps.size / totalFrames) * 100).toFixed(1) + '%');
   }
 
-  resume(): void {
-    if (this.mediaRecorder && this.mediaRecorder.state === 'paused') {
-      this.mediaRecorder.resume();
-      if (this.options.onProgress && !this.progressTimer) {
-        this.progressTimer = window.setInterval(() => {
-          const elapsed = Date.now() - this.startTime;
-          this.options.onProgress?.(elapsed);
-        }, 100);
-      }
-    }
-  }
-
-  private async elementToCanvas(element: HTMLElement): Promise<HTMLCanvasElement> {
+  /**
+   * 开始录制
+   */
+  async start(): Promise<Blob> {
+    const { element, onProgress } = this.options;
     const html2canvas = (await import('html2canvas')).default;
 
-    // 创建离屏 canvas
-    const canvas = document.createElement('canvas');
+    console.log('[录制器] 开始捕获关键帧...');
 
-    // 设置 canvas 尺寸为 9:16 标准尺寸
-    canvas.width = 1080;
-    canvas.height = 1920;
+    const capturedFrames = new Map<number, Blob>();
+    let lastCapturedBlob: Blob | null = null;
 
-    const ctx = canvas.getContext('2d')!;
+    // 捕获所有需要的关键帧
+    const captureTasks = this.keyFrames.filter(kf => kf.needCapture);
 
-    // 持续绘制元素到 canvas
-    let isRunning = true;
+    for (let i = 0; i < captureTasks.length; i++) {
+      const keyFrame = captureTasks[i];
 
-    const draw = async () => {
-      if (!isRunning) return;
+      // 更新播放进度到这一帧
+      await this.seekToTime(keyFrame.timestampMs);
 
+      // 等待 DOM 更新
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      // 捕获当前画面
       try {
-        // 使用 html2canvas 捕获元素
-        const snapshot = await html2canvas(element, {
-          width: element.offsetWidth,
-          height: element.offsetHeight,
-          scale: 1,
-          logging: false,
-          useCORS: true,
-          allowTaint: true,
-          backgroundColor: '#f7f8fa',
+        // 使用 dom-to-image-more 替代 html2canvas
+        const domtoimage = (await import('dom-to-image-more')).default;
+
+        // 找到 .board 元素（不含头像）
+        const boardElement = element.querySelector('[class*="board"]') as HTMLElement;
+        if (!boardElement) {
+          throw new Error('找不到 board 元素');
+        }
+
+        const rect = boardElement.getBoundingClientRect();
+        const dataUrl = await domtoimage.toPng(boardElement, {
+          width: rect.width * 3,
+          height: rect.height * 3,
+          style: {
+            transform: 'scale(3)',
+            transformOrigin: 'top left',
+          },
+          filter: (element: Element) => {
+            if (!element || !element.classList) return true;
+            return !element.classList.contains('measureLayer') &&
+                   element.getAttribute('aria-hidden') !== 'true';
+          },
         });
 
-        // 清空并绘制到目标 canvas
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // 加载图片
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = dataUrl;
+        });
 
-        // 计算缩放比例以适配 9:16
-        const scaleX = canvas.width / snapshot.width;
-        const scaleY = canvas.height / snapshot.height;
-        const scale = Math.min(scaleX, scaleY);
-
-        const scaledWidth = snapshot.width * scale;
-        const scaledHeight = snapshot.height * scale;
-        const x = (canvas.width - scaledWidth) / 2;
-        const y = (canvas.height - scaledHeight) / 2;
+        // 创建 9:16 的目标 canvas
+        const targetCanvas = document.createElement('canvas');
+        targetCanvas.width = 1080;
+        targetCanvas.height = 1920;
+        const ctx = targetCanvas.getContext('2d')!;
 
         // 绘制背景
         ctx.fillStyle = '#f7f8fa';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, 1080, 1920);
 
-        // 绘制快照
-        ctx.drawImage(snapshot, x, y, scaledWidth, scaledHeight);
+        // 直接按 9:16 比例缩放填充
+        const targetRatio = 9 / 16;
+        const sourceRatio = img.width / img.height;
 
-        // 继续下一帧（30fps）
-        setTimeout(() => draw(), 1000 / 30);
+        let drawWidth, drawHeight, drawX, drawY;
+
+        if (sourceRatio > targetRatio) {
+          drawHeight = 1920;
+          drawWidth = img.width * (1920 / img.height);
+          drawX = (1080 - drawWidth) / 2;
+          drawY = 0;
+        } else {
+          drawWidth = 1080;
+          drawHeight = img.height * (1080 / img.width);
+          drawX = 0;
+          drawY = (1920 - drawHeight) / 2;
+        }
+
+        ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+
+        // 转为 blob
+        const blob = await new Promise<Blob>((resolve) => {
+          targetCanvas.toBlob((b) => resolve(b!), 'image/png');
+        });
+
+        capturedFrames.set(keyFrame.timestampMs, blob);
+        lastCapturedBlob = blob;
+
+        console.log(`[录制器] 捕获帧 ${i + 1}/${captureTasks.length} @ ${keyFrame.timestampMs}ms`);
+
+        if (onProgress) {
+          // 捕获阶段占 0-90%
+          const captureProgress = Math.round(((i + 1) / captureTasks.length) * 90);
+          onProgress(captureProgress);
+        }
       } catch (error) {
-        console.error('绘制帧失败:', error);
-        setTimeout(() => draw(), 1000 / 30);
-      }
-    };
-
-    // 开始绘制
-    draw();
-
-    // 保存停止函数的引用
-    (canvas as any).__stopDrawing = () => {
-      isRunning = false;
-    };
-
-    return canvas;
-  }
-
-  private getSupportedMimeType(): string {
-    const types = [
-      'video/webm;codecs=vp9',
-      'video/webm;codecs=vp8',
-      'video/webm',
-      'video/mp4',
-    ];
-
-    for (const type of types) {
-      if (MediaRecorder.isTypeSupported(type)) {
-        return type;
+        console.error('[录制器] 捕获失败:', error);
       }
     }
 
-    return 'video/webm';
+    console.log('[录制器] 关键帧捕获完成，开始合成视频...');
+
+    // 合成所有帧
+    return await this.composeVideo(capturedFrames, lastCapturedBlob, onProgress);
   }
 
-  isRecording(): boolean {
-    return this.mediaRecorder?.state === 'recording';
+  /**
+   * 跳转到指定时间（需要外部配合）
+   */
+  private async seekToTime(ms: number): Promise<void> {
+    // 触发外部的时间跳转
+    const event = new CustomEvent('video-recorder-seek', { detail: { ms } });
+    window.dispatchEvent(event);
+
+    // 等待跳转完成
+    await new Promise(resolve => setTimeout(resolve, 100));
   }
 
-  isPaused(): boolean {
-    return this.mediaRecorder?.state === 'paused';
+  /**
+   * 合成视频
+   */
+  private async composeVideo(
+    capturedFrames: Map<number, Blob>,
+    fallbackBlob: Blob | null,
+    onProgress?: (progress: number) => void
+  ): Promise<Blob> {
+    // 创建 canvas 用于合成
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext('2d')!;
+
+    // 使用 MediaRecorder 录制
+    const stream = canvas.captureStream(30);
+    const mediaRecorder = new MediaRecorder(stream, {
+      mimeType: 'video/webm;codecs=vp9',
+      videoBitsPerSecond: 5000000,
+    });
+
+    const chunks: Blob[] = [];
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data);
+    };
+
+    mediaRecorder.start();
+
+    // 逐帧绘制
+    let lastImage: HTMLImageElement | null = null;
+    const totalFrames = this.keyFrames.length;
+
+    for (let i = 0; i < totalFrames; i++) {
+      const keyFrame = this.keyFrames[i];
+      const blob = capturedFrames.get(keyFrame.timestampMs);
+
+      if (blob) {
+        // 有新捕获的帧，加载并绘制
+        const img = await this.blobToImage(blob);
+        lastImage = img;
+      }
+
+      // 绘制当前帧（复用上一帧或新帧）
+      if (lastImage) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(lastImage, 0, 0, canvas.width, canvas.height);
+      }
+
+      // 更新进度（合成阶段占 90-100%）
+      if (onProgress && i % 10 === 0) {
+        const composeProgress = 90 + Math.round((i / totalFrames) * 10);
+        onProgress(composeProgress);
+      }
+
+      // 等待一帧时间
+      await new Promise(resolve => setTimeout(resolve, 1000 / 30));
+    }
+
+    // 停止录制
+    mediaRecorder.stop();
+
+    return new Promise((resolve) => {
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        console.log('[录制器] 视频合成完成，大小:', blob.size);
+        if (onProgress) {
+          onProgress(100);
+        }
+        resolve(blob);
+      };
+    });
+  }
+
+  /**
+   * Blob 转 Image
+   */
+  private blobToImage(blob: Blob): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = URL.createObjectURL(blob);
+    });
   }
 }
