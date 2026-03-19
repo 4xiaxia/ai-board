@@ -1,0 +1,603 @@
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  min-height: 0;
+  aspect-ratio: 9 / 16;
+  border: 1.5px solid #333333;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f7f8fa;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  font-family: inherit;
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+
+.paperTexture {
+  display: none;
+}
+
+/* ─── 滚动容器 ─── */
+.board {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  overflow: hidden;
+  padding: 14px 25px 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  scrollbar-width: none;
+}
+.board::-webkit-scrollbar { display: none; }
+
+.measureLayer {
+  position: absolute;
+  left: -99999px;
+  top: 0;
+  width: calc(100% - 50px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.measureLayer .row,
+.measureLayer .flowConnector {
+  animation: none !important;
+}
+
+/* ─── 通用行 ─── */
+.row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 18px;
+  animation: rowIn 300ms ease;
+}
+
+/* ─── 行类型 ─── */
+.rowTitle {
+  margin-bottom: 10px;
+  padding-top: 4px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid #111111;
+}
+
+.rowTitle .rowText {
+  font-size: calc(24px * var(--font-scale, 1));
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: #111111;
+}
+
+.rowTitle .rowSubText {
+  font-size: calc(16px * var(--font-scale, 1));
+  opacity: 0.65;
+  font-weight: 400;
+  margin-top: 2px;
+  color: #111111;
+}
+
+.rowSection {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  padding-top: 12px;
+  padding-bottom: 3px;
+  border-top: 1.5px dashed #d4e7dc;
+  border-bottom: none;
+}
+
+.rowSection .rowText {
+  font-size: calc(19px * var(--font-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: none;
+  color: #111111;
+}
+
+.rowPoint {
+  margin-bottom: 4px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.rowPoint .rowText {
+  font-size: calc(17px * var(--font-scale, 1));
+  font-weight: normal;
+  line-height: 1.45;
+  color: #1a1a1a;
+}
+
+/* 表格 */
+.rowTable {
+  margin-bottom: 8px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.tableWrapper {
+  width: 100%;
+  border: 1.5px solid #111111;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.tableHeader {
+  display: flex;
+  background: #f3f4f6;
+  border-bottom: 1.5px solid #111111;
+}
+
+.tableHeaderCell {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 700;
+  color: #111111;
+  text-align: center;
+  border-right: 1px solid #d1d5db;
+}
+
+.tableHeaderCell:last-child {
+  border-right: none;
+}
+
+.tableRow {
+  display: flex;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.tableRow:last-child {
+  border-bottom: none;
+}
+
+.tableCell {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: calc(13px * var(--font-scale, 1));
+  color: #1a1a1a;
+  text-align: center;
+  border-right: 1px solid #e5e7eb;
+}
+
+.tableCell:last-child {
+  border-right: none;
+}
+
+/* 列表 */
+.rowList {
+  margin-bottom: 6px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.listTitle {
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 700;
+  color: #111111;
+  margin-bottom: 6px;
+}
+
+.listItems {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.listItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: calc(15px * var(--font-scale, 1));
+  color: #1a1a1a;
+  line-height: 1.4;
+}
+
+.listBullet {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #111111;
+  margin-top: 7px;
+}
+
+.listNumber {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: #111111;
+  min-width: 20px;
+}
+
+.listStar {
+  flex-shrink: 0;
+  color: #fbbf24;
+  font-size: 14px;
+}
+
+.rowFlow {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  padding-left: 0 !important;
+}
+
+.flowInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.flowConnector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 2px 0;
+  animation: arrowGrow 260ms ease;
+  transform-origin: top center;
+}
+
+.flowConnector::before {
+  content: '';
+  width: 2px;
+  height: 14px;
+  background: #111111;
+  opacity: 0.7;
+}
+
+.flowConnector::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #111111;
+  opacity: 0.7;
+}
+
+.rowFlow .rowText {
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: normal;
+  border: 2px solid #111111;
+  border-radius: 6px;
+  padding: 6px 14px;
+  display: inline-block;
+  background: #ffffff;
+  color: #111111;
+}
+
+/* ─── 行内标注 ─── */
+.mark {
+  display: block;
+  pointer-events: none;
+}
+
+/* 黄色荧光笔下划线 —— 与文字底部重叠 */
+.markUnderline {
+  display: none;
+}
+
+/* 整行高亮（无 mark.text 时） */
+.highlightFull {
+  background-image: linear-gradient(to top, rgba(255, 225, 53, 0.45) 35%, transparent 35%);
+}
+
+/* 行内关键字高亮 */
+.highlightWord {
+  background-image: linear-gradient(to top, rgba(255, 225, 53, 0.5) 40%, transparent 40%);
+  padding: 0 1px;
+}
+
+.markCircle {
+  display: none;
+}
+
+/* 行内关键字圆圈（荧光紫） */
+.circledWord {
+  display: inline;
+  outline: 2.5px solid #a855f7;
+  outline-offset: 3px;
+  border-radius: 50%;
+  padding: 0 2px;
+  animation: circlePop 340ms ease;
+}
+
+.rowTextCircled {
+  /* legacy fallback, no longer used */
+  display: inline;
+}
+
+/* 高亮框 */
+.highlightBox {
+  display: inline-block;
+  border: 2px solid #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+  border-radius: 4px;
+  padding: 1px 4px;
+  animation: boxPop 320ms ease;
+}
+
+/* 星标 */
+.starWord {
+  display: inline;
+  position: relative;
+  padding-left: 18px;
+}
+
+.starWord::before {
+  content: '★';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #fbbf24;
+  font-size: 14px;
+  animation: starPop 340ms ease;
+}
+
+/* 波浪线 */
+.wavyWord {
+  display: inline;
+  position: relative;
+  padding-bottom: 3px;
+}
+
+.wavyWord::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background-image: repeating-linear-gradient(
+    135deg,
+    #ef4444 0px,
+    #ef4444 2px,
+    transparent 2px,
+    transparent 4px
+  );
+  opacity: 0.7;
+  animation: wavyGrow 300ms ease;
+}
+
+/* 虚线 */
+.dashedLine {
+  display: block;
+  width: 100%;
+  height: 1px;
+  border-top: 2px dashed #d1d5db;
+  margin: 8px 0;
+  opacity: 0.5;
+  animation: lineGrow 280ms ease;
+}
+
+/* 双向箭头 */
+.markArrowBoth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: calc(14px * var(--font-scale, 1));
+  color: #111111;
+}
+
+.arrowBothLine {
+  display: block;
+  width: 30px;
+  height: 2px;
+  background: #111111;
+  position: relative;
+  opacity: 0.75;
+  animation: arrowGrow 280ms ease;
+  flex-shrink: 0;
+}
+
+.arrowBothLine::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-right: 6px solid #111111;
+}
+
+.arrowBothLine::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 6px solid #111111;
+}
+
+.arrowBothText {
+  font-weight: 600;
+}
+
+.markWavyLine {
+  display: none;
+}
+
+.markDashedLine {
+  display: none;
+}
+
+.markHighlightBox {
+  display: none;
+}
+
+.markStar {
+  display: none;
+}
+
+.markArrowDown {
+  width: 2px;
+  height: 16px;
+  background: #111111;
+  margin-top: 3px;
+  margin-bottom: 0;
+  position: relative;
+  opacity: 0.75;
+  transform-origin: top center;
+  animation: arrowGrow 280ms ease;
+}
+
+.markArrowDown::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #111111;
+}
+
+.markArrowRight {
+  display: inline-block;
+  width: 20px;
+  height: 1.5px;
+  background: #111111;
+  margin-top: 6px;
+  position: relative;
+  opacity: 0.7;
+  animation: arrowGrow 280ms ease;
+}
+
+.markArrowRight::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid #111111;
+}
+
+/* ─── 色调（统一文字黑色，仅 flow 边框保留色彩） ─── */
+.toneBlue   { border-color: #111111; }
+.toneGreen  { border-color: #111111; }
+.toneOrange { border-color: #111111; }
+.tonePink   { border-color: #111111; }
+.toneViolet { border-color: #111111; }
+
+.toneBlue .markUnderline,
+.toneGreen .markUnderline,
+.toneOrange .markUnderline,
+.tonePink .markUnderline,
+.toneViolet .markUnderline { color: #ffe135; }
+
+.toneBlue .rowTextCircled,
+.toneGreen .rowTextCircled,
+.toneOrange .rowTextCircled,
+.tonePink .rowTextCircled,
+.toneViolet .rowTextCircled { color: #a855f7; }
+
+.toneBlue.flowConnector::before,
+.toneBlue.flowConnector::after,
+.toneGreen.flowConnector::before,
+.toneGreen.flowConnector::after,
+.toneOrange.flowConnector::before,
+.toneOrange.flowConnector::after,
+.tonePink.flowConnector::before,
+.tonePink.flowConnector::after,
+.toneViolet.flowConnector::before,
+.toneViolet.flowConnector::after { color: #111111; }
+
+/* ─── 动画 ─── */
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes underlineGrow {
+  from { width: 0; opacity: 0; }
+  to   { width: 90%; opacity: 0.55; }
+}
+
+@keyframes circlePop {
+  from { transform: scale(0.85); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+@keyframes arrowGrow {
+  from { transform: scaleY(0); opacity: 0; }
+  to   { transform: scaleY(1); opacity: 0.7; }
+}
+
+@keyframes boxPop {
+  from { transform: scale(0.9); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+@keyframes starPop {
+  from { transform: translateY(-50%) scale(0); opacity: 0; }
+  to   { transform: translateY(-50%) scale(1); opacity: 1; }
+}
+
+@keyframes wavyGrow {
+  from { width: 0; opacity: 0; }
+  to   { width: 100%; opacity: 0.7; }
+}
+
+@keyframes lineGrow {
+  from { width: 0; opacity: 0; }
+  to   { width: 100%; opacity: 0.6; }
+}
+
+/* ─── 双击编辑 ─── */
+.inlineEdit {
+  all: unset;
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.85);
+  border-bottom: 1.5px dashed #999999;
+  padding: 0;
+  outline: none;
+  box-sizing: border-box;
+}
+
+/* ─── 头像占位 ─── */
+.avatar {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  object-fit: cover;
+  z-index: 10;
+  pointer-events: none;
+}

@@ -1,0 +1,90 @@
+.page {
+  width: min(1400px, calc(100% - 40px));
+  margin: 20px auto;
+  display: grid;
+  gap: 14px;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) auto minmax(280px, 360px);
+  gap: 16px;
+  grid-template-rows: 1fr;
+  align-items: stretch;
+}
+
+.contentGrid > * {
+  min-height: 0;
+  max-height: calc(340px * 16 / 9);
+}
+
+@media (max-width: 1100px) {
+  .contentGrid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+.exportOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.exportModal {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 32px;
+  min-width: 320px;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+.exportSpinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e0e0e0;
+  border-top-color: #111111;
+  border-radius: 50%;
+  margin: 0 auto 20px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.exportText {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111111;
+}
+
+.exportProgress {
+  width: 100%;
+  height: 8px;
+  background: #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.exportProgressBar {
+  height: 100%;
+  background: #111111;
+  transition: width 0.3s ease;
+}
+
+.exportPercent {
+  margin: 0;
+  font-size: 14px;
+  color: #666666;
+}

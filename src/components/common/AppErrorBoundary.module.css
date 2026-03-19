@@ -1,0 +1,19 @@
+.container {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  padding: 32px;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.message {
+  margin-top: 10px;
+  color: #666666;
+  font-size: 14px;
+}
