@@ -85,7 +85,6 @@ export class BoardCanvasRenderer {
 
   private drawRow(row: BoardRow, yOffset: number): number {
     const ctx = this.ctx;
-    const baseFontSize = this.options.baseFontSize;
     const padding = 75; // 增加 padding 适配大字号
 
     ctx.save();
@@ -101,9 +100,9 @@ export class BoardCanvasRenderer {
       case 'flow':
         return this.drawFlow(row, yOffset, padding);
       case 'table':
-        return this.drawTable(row, yOffset, padding);
+        return this.drawTable(row, yOffset);
       case 'list':
-        return this.drawList(row, yOffset, padding);
+        return this.drawList(row, yOffset);
       default:
         return yOffset;
     }
@@ -313,12 +312,12 @@ export class BoardCanvasRenderer {
     return boxY + boxHeight + 4;
   }
 
-  private drawTable(row: BoardRow, yOffset: number, padding: number): number {
+  private drawTable(_row: BoardRow, yOffset: number): number {
     // 简化实现，暂时跳过
     return yOffset + 50;
   }
 
-  private drawList(row: BoardRow, yOffset: number, padding: number): number {
+  private drawList(_row: BoardRow, yOffset: number): number {
     // 简化实现，暂时跳过
     return yOffset + 50;
   }

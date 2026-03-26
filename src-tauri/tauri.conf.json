@@ -30,9 +30,7 @@
             "dialog:allow-save",
             "dialog:allow-message",
             "fs:allow-write-file",
-            "fs:allow-remove",
-            "shell:allow-execute",
-            "shell:allow-spawn"
+            "fs:allow-remove"
           ],
           "scope": {
             "allow": ["**"]
@@ -44,6 +42,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": []
+    "icon": [
+      "icons/icon.icns",
+      "icons/icon.png"
+    ]
   }
 }

@@ -4,7 +4,7 @@
   background: #ffffff;
   padding: 22px 18px;
   height: 100%;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .title {
@@ -145,4 +145,45 @@
   border-color: #111111;
   background: #111111;
   color: #ffffff;
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.switchLabel {
+  font-size: 13px;
+  color: #666666;
+}
+
+.switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: #d9d9d9;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s ease;
+}
+
+.switchOn {
+  background: #111111;
+}
+
+.switchThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.switchOn .switchThumb {
+  transform: translateX(20px);
 }

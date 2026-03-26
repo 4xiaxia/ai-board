@@ -6,7 +6,12 @@
       "Bash(npm install:*)",
       "Bash(git init:*)",
       "Bash(git branch:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(mkdir icon.iconset)",
+      "Bash(sips -z 16 16 icon.png --out icon.iconset/icon_16x16.png)",
+      "Bash(sips -z 32 32 icon.png --out icon.iconset/icon_16x16@2x.png)",
+      "Bash(sips -z 32 32 icon.png --out icon.iconset/icon_32x32.png)",
+      "Bash(sips -z 64 64 icon.png --out icon.iconset/icon_32x32@2x.png)"
     ]
   }
 }

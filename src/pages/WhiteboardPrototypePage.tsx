@@ -43,7 +43,6 @@ function WhiteboardPrototypePage() {
   const [totalDurationMs, setTotalDurationMs] = useState<number>(0);
   const [analysisStatus, setAnalysisStatus] = useState<AnalysisStatus>('idle');
   const [analysisError, setAnalysisError] = useState<string>('');
-  const [regenerationCount, setRegenerationCount] = useState<number>(0);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -55,6 +54,7 @@ function WhiteboardPrototypePage() {
   const [modelName, setModelName] = useState<string>(() => initial().modelName);
   const [fontSize, setFontSize] = useState<string>(() => initial().fontSize);
   const [fontFileName, setFontFileName] = useState<string>(() => initial().fontFileName);
+  const [showAvatar, setShowAvatar] = useState<boolean>(true);
 
   useEffect(() => {
     saveSettings({ requestUrl, apiKey, modelName, fontSize, fontFileName });
@@ -102,11 +102,6 @@ function WhiteboardPrototypePage() {
       }
       return 'playing';
     });
-  };
-
-  const handleReset = (): void => {
-    setCurrentMs(0);
-    setPlaybackStatus('idle');
   };
 
   const handleSeek = (nextMs: number): void => {
@@ -170,12 +165,6 @@ function WhiteboardPrototypePage() {
       setTitle(titleRow?.text ?? '白板内容');
 
       setAnalysisStatus('done');
-
-      if (isRegeneration) {
-        setRegenerationCount(prev => prev + 1);
-      } else {
-        setRegenerationCount(0);
-      }
     } catch (err) {
       console.error('[nao] 出错:', err);
       const message = err instanceof Error ? err.message : '分析失败';
@@ -222,7 +211,7 @@ function WhiteboardPrototypePage() {
       const rect = boardElement.getBoundingClientRect();
       console.log('[测试] board 元素尺寸:', rect.width, 'x', rect.height);
 
-      const dataUrl = await domtoimage.toPng(boardElement, {
+      const dataUrl: string = await domtoimage.toPng(boardElement, {
         width: rect.width * 3,
         height: rect.height * 3,
         style: {
@@ -284,8 +273,12 @@ function WhiteboardPrototypePage() {
       const timeSeconds = Math.floor(currentMs / 1000);
       const link = document.createElement('a');
       link.download = `test-capture-${timeSeconds}s.png`;
-      link.href = targetCanvas.toDataURL('image/png');
-      link.click();
+      targetCanvas.toBlob((blob) => {
+        if (blob) {
+          link.href = URL.createObjectURL(blob);
+          link.click();
+        }
+      }, 'image/png');
 
       console.log(`[测试] 已下载 ${timeSeconds} 秒截图`);
       alert(`截图已下载（${timeSeconds}秒）`);
@@ -318,6 +311,8 @@ function WhiteboardPrototypePage() {
         onPlaybackControl: (action) => {
           if (action === 'play') {
             setPlaybackStatus('playing');
+          } else if (action === 'pause') {
+            setPlaybackStatus('paused');
           } else if (action === 'stop') {
             setPlaybackStatus('idle');
           }
@@ -367,6 +362,8 @@ function WhiteboardPrototypePage() {
             boardRows={boardRows}
             fontSize={fontSize}
             fontFileName={fontFileName}
+            isPlaying={isPlaying}
+            showAvatar={showAvatar}
             onRowTextChange={handleRowTextChange}
           />
         </div>
@@ -381,6 +378,8 @@ function WhiteboardPrototypePage() {
           onFontSizeChange={setFontSize}
           fontFileName={fontFileName}
           onFontFileNameChange={setFontFileName}
+          showAvatar={showAvatar}
+          onShowAvatarChange={setShowAvatar}
         />
       </section>
 

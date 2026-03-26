@@ -8,6 +8,8 @@ interface BoardStageProps {
   boardRows: BoardRow[];
   fontSize: string;
   fontFileName: string;
+  isPlaying?: boolean;
+  showAvatar?: boolean;
   onRowTextChange?: (rowId: string, field: 'text' | 'subText', value: string) => void;
 }
 
@@ -165,7 +167,7 @@ function renderMarkedText(text: string, mark?: BoardRow['mark']) {
   return text;
 }
 
-function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 'text' | 'subText', value: string) => void) {
+function renderBoardRow(row: BoardRow, isPlaying: boolean, onRowTextChange?: (rowId: string, field: 'text' | 'subText', value: string) => void) {
   const hasFullUnderline = row.mark?.type === 'underline' && !row.mark.text;
   const hasInlineMark = row.mark && (
     row.mark.type === 'circle' ||
@@ -183,6 +185,8 @@ function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 
     list: styles.rowList,
   };
 
+  const animationClass = isPlaying ? styles.noAnimation : '';
+
   const TONE_CLASS_MAP: Record<string, string> = {
     blue: styles.toneBlue,
     green: styles.toneGreen,
@@ -194,7 +198,7 @@ function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 
   // Table row
   if (row.rowType === 'table' && row.tableData) {
     return (
-      <div className={`${styles.row} ${ROW_TYPE_CLASS_MAP[row.rowType]} ${TONE_CLASS_MAP[row.tone]}`}>
+      <div className={`${styles.row} ${ROW_TYPE_CLASS_MAP[row.rowType]} ${TONE_CLASS_MAP[row.tone]} ${animationClass}`}>
         {row.text && <div className={styles.listTitle}>{row.text}</div>}
         <div className={styles.tableWrapper}>
           <div className={styles.tableHeader}>
@@ -217,7 +221,7 @@ function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 
   // List row
   if (row.rowType === 'list' && row.listItems) {
     return (
-      <div className={`${styles.row} ${ROW_TYPE_CLASS_MAP[row.rowType]} ${TONE_CLASS_MAP[row.tone]}`}>
+      <div className={`${styles.row} ${ROW_TYPE_CLASS_MAP[row.rowType]} ${TONE_CLASS_MAP[row.tone]} ${animationClass}`}>
         {row.text && <div className={styles.listTitle}>{row.text}</div>}
         <div className={styles.listItems}>
           {row.listItems.map((item, idx) => (
@@ -233,7 +237,7 @@ function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 
   }
 
   return (
-    <div className={`${styles.row} ${ROW_TYPE_CLASS_MAP[row.rowType]} ${TONE_CLASS_MAP[row.tone]}`}>
+    <div className={`${styles.row} ${ROW_TYPE_CLASS_MAP[row.rowType]} ${TONE_CLASS_MAP[row.tone]} ${animationClass}`}>
       {row.rowType === 'flow' ? (
         <div className={styles.flowInner}>
           <EditableText
@@ -297,7 +301,7 @@ function renderBoardRow(row: BoardRow, onRowTextChange?: (rowId: string, field: 
   );
 }
 
-export default function BoardStage({ currentMs, boardRows, fontSize, fontFileName, onRowTextChange }: BoardStageProps) {
+export default function BoardStage({ currentMs, boardRows, fontSize, fontFileName, isPlaying, showAvatar = true, onRowTextChange }: BoardStageProps) {
   const visibleRows = boardRows.filter(row => currentMs >= row.appearAtMs);
   const boardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -352,7 +356,7 @@ export default function BoardStage({ currentMs, boardRows, fontSize, fontFileNam
     }
 
     // 头像占用区域：144px 高度 + 12px 底部边距 + 25px padding
-    const AVATAR_RESERVE = 144 + 12 + 25;
+    const AVATAR_RESERVE = showAvatar ? (144 + 12 + 25) : 100;
     const usableHeight = boardHeight - AVATAR_RESERVE;
 
     const nextPages: RenderItem[][] = [];
@@ -456,7 +460,7 @@ export default function BoardStage({ currentMs, boardRows, fontSize, fontFileNam
                 </svg>
               </div>
             ) : (
-              renderBoardRow(item.row, onRowTextChange)
+              renderBoardRow(item.row, !!isPlaying, onRowTextChange)
             )}
           </Fragment>
         ))}
@@ -476,7 +480,7 @@ export default function BoardStage({ currentMs, boardRows, fontSize, fontFileNam
                 </svg>
               </div>
             ) : (
-              renderBoardRow(item.row)
+              renderBoardRow(item.row, !!isPlaying)
             )}
           </div>
         ))}
@@ -492,7 +496,7 @@ export default function BoardStage({ currentMs, boardRows, fontSize, fontFileNam
           zIndex: 2,
         }}
       />
-      <img className={styles.avatar} src={avatarUrl} alt="" />
+      {showAvatar && <img className={styles.avatar} src={avatarUrl} alt="" />}
     </div>
   );
 }

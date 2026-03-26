@@ -63,7 +63,6 @@
   flex-direction: column;
   gap: 2px;
   padding-right: 18px;
-  animation: rowIn 300ms ease;
   color: #111111 !important;
 }
 
@@ -251,7 +250,6 @@
   align-items: center;
   width: 100%;
   padding: 0;
-  animation: arrowGrow 260ms ease;
   transform-origin: top center;
 }
 
@@ -340,7 +338,6 @@
   display: inline-block;
   position: relative;
   padding: 0 2px;
-  animation: circlePop 340ms ease;
 }
 
 .circleDecoration {
@@ -364,7 +361,6 @@
   position: relative;
   padding: 2px 4px;
   background: rgba(254, 243, 199, 0.6);
-  animation: boxPop 320ms ease;
 }
 
 .highlightBoxDecoration {
@@ -395,7 +391,6 @@
   height: 10px;
   margin: 8px 0;
   opacity: 0.5;
-  animation: lineGrow 280ms ease;
   position: relative;
 }
 
@@ -424,7 +419,6 @@
   height: 10px;
   flex-shrink: 0;
   display: block;
-  animation: arrowGrow 280ms ease;
 }
 
 .arrowBothLeftDecoration {
@@ -464,7 +458,6 @@
   margin-top: 3px;
   margin-bottom: 0;
   transform-origin: top center;
-  animation: arrowGrow 280ms ease;
 }
 
 .markArrowDown .arrowDecoration {
@@ -484,7 +477,6 @@
   height: 10px;
   margin-top: 6px;
   position: relative;
-  animation: arrowGrow 280ms ease;
 }
 
 .markArrowRight .arrowDecoration {
@@ -527,43 +519,6 @@
 .tonePink.flowConnector::after,
 .toneViolet.flowConnector::before,
 .toneViolet.flowConnector::after { color: #111111; }
-
-/* ─── 动画 ─── */
-@keyframes rowIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes underlineGrow {
-  from { width: 0; opacity: 0; }
-  to   { width: 90%; opacity: 0.55; }
-}
-
-@keyframes circlePop {
-  from { transform: scale(0.85); opacity: 0; }
-  to   { transform: scale(1);    opacity: 1; }
-}
-
-@keyframes arrowGrow {
-  from { transform: scaleY(0); opacity: 0; }
-  to   { transform: scaleY(1); opacity: 0.7; }
-}
-
-@keyframes boxPop {
-  from { transform: scale(0.9); opacity: 0; }
-  to   { transform: scale(1);    opacity: 1; }
-}
-
-
-@keyframes wavyGrow {
-  from { width: 0; opacity: 0; }
-  to   { width: 100%; opacity: 0.7; }
-}
-
-@keyframes lineGrow {
-  from { width: 0; opacity: 0; }
-  to   { width: 100%; opacity: 0.6; }
-}
 
 /* ─── 双击编辑 ─── */
 .inlineEdit {

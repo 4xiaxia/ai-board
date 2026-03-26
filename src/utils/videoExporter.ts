@@ -15,7 +15,7 @@ interface ExportOptions {
 }
 
 export async function exportVideo(options: ExportOptions): Promise<void> {
-  const { stageElement, boardRows, totalDurationMs, onProgress, setCurrentMs } = options;
+  const { stageElement, boardRows, totalDurationMs, onProgress, setCurrentMs, onPlaybackControl } = options;
 
   console.log('[导出] 开始录制视频');
 
@@ -28,7 +28,26 @@ export async function exportVideo(options: ExportOptions): Promise<void> {
   const outputPath = await getOutputPath();
   console.log('[导出] 用户选择的保存路径:', outputPath);
 
+  // 保存原始滚动条样式
+  const originalBodyOverflow = document.body.style.overflow;
+  const originalHtmlOverflow = document.documentElement.style.overflow;
+
+  const seekHandler = (e: Event) => {
+    const ms = (e as CustomEvent).detail.ms;
+    if (setCurrentMs) {
+      setCurrentMs(ms);
+    }
+  };
+
   try {
+    // 禁用页面滚动
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    // 导出前统一回到 0ms，并暂停播放避免定时器竞争
+    onPlaybackControl?.('pause');
+    setCurrentMs?.(0);
+
     // 创建录制器
     const recorder = new VideoRecorder({
       element: stageElement,
@@ -39,66 +58,51 @@ export async function exportVideo(options: ExportOptions): Promise<void> {
     });
 
     // 监听时间跳转事件
-    const seekHandler = (e: Event) => {
-      const ms = (e as CustomEvent).detail.ms;
-      if (setCurrentMs) {
-        setCurrentMs(ms);
-      }
-    };
     window.addEventListener('video-recorder-seek', seekHandler);
 
     // 开始录制（会自动捕获关键帧）
     console.log('[导出] 开始捕获关键帧...');
     const videoBlob = await recorder.start();
 
-    // 移除监听
-    window.removeEventListener('video-recorder-seek', seekHandler);
-
     console.log('[导出] 录制完成，视频大小:', videoBlob.size);
 
-    // 使用 Rust 后端调用 ffmpeg 转换
-    console.log('[导出] 开始转换为 mp4...');
-    await convertToMp4WithRust(videoBlob, outputPath, onProgress);
+    // 直接保存 WebM
+    console.log('[导出] 保存 WebM 文件...');
+    await saveWebmFile(videoBlob, outputPath);
     console.log('[导出] 导出成功');
-  } catch (error) {
-    console.error('[导出] 导出失败:', error);
-    throw error;
-  }
-}
 
-async function convertToMp4WithRust(webmBlob: Blob, outputPath: string, onProgress?: (progress: number) => void): Promise<void> {
-  const { invoke } = await import('@tauri-apps/api/core');
-
-  // 将 blob 转为 Uint8Array
-  const arrayBuffer = await webmBlob.arrayBuffer();
-  const uint8Array = new Uint8Array(arrayBuffer);
-  const dataArray = Array.from(uint8Array);
-
-  console.log('[转换] 调用 Rust 后端转换...');
-
-  try {
-    await invoke('convert_webm_to_mp4_with_temp', {
-      webmData: dataArray,
-      outputPath: outputPath
-    });
-
-    console.log('[转换] mp4 转换完成');
     if (onProgress) {
       onProgress(100);
     }
   } catch (error) {
-    throw new Error(`ffmpeg 转换失败: ${error}`);
+    console.error('[导出] 导出失败:', error);
+    throw error;
+  } finally {
+    window.removeEventListener('video-recorder-seek', seekHandler);
+
+    // 恢复原始滚动条样式
+    document.body.style.overflow = originalBodyOverflow;
+    document.documentElement.style.overflow = originalHtmlOverflow;
   }
+}
+
+async function saveWebmFile(webmBlob: Blob, outputPath: string): Promise<void> {
+  const { writeFile } = await import('@tauri-apps/plugin-fs');
+
+  const arrayBuffer = await webmBlob.arrayBuffer();
+  const uint8Array = new Uint8Array(arrayBuffer);
+
+  await writeFile(outputPath, uint8Array);
 }
 
 async function getOutputPath(): Promise<string> {
   const { save } = await import('@tauri-apps/plugin-dialog');
 
   const path = await save({
-    defaultPath: 'ai-board-video.mp4',
+    defaultPath: 'ai-board-video.webm',
     filters: [{
       name: 'Video',
-      extensions: ['mp4'],
+      extensions: ['webm'],
     }],
   });
 
@@ -109,11 +113,6 @@ async function getOutputPath(): Promise<string> {
   return path;
 }
 
-// 保留旧的接口供其他地方使用
-let currentMsGetter: () => number = () => 0;
-let currentMsSetter: (ms: number) => void = () => {};
-
-export function setCurrentMsHandlers(getter: () => number, setter: (ms: number) => void) {
-  currentMsGetter = getter;
-  currentMsSetter = setter;
+export function setCurrentMsHandlers(_getter: () => number, _setter: (ms: number) => void) {
+  // 保留接口供其他地方使用
 }

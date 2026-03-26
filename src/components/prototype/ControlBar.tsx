@@ -14,7 +14,6 @@ interface ControlBarProps {
 }
 
 function ControlBar({
-  title,
   currentMs,
   totalMs,
   isPlaying,

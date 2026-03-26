@@ -13,6 +13,8 @@ interface SettingsPanelProps {
   onFontSizeChange: (nextValue: string) => void;
   fontFileName: string;
   onFontFileNameChange: (nextValue: string) => void;
+  showAvatar: boolean;
+  onShowAvatarChange: (nextValue: boolean) => void;
 }
 
 const FONT_SCALE_STEPS = [0.6, 0.85, 1, 1.2, 1.4];
@@ -48,6 +50,8 @@ function SettingsPanel({
   onFontSizeChange,
   fontFileName,
   onFontFileNameChange,
+  showAvatar,
+  onShowAvatarChange,
 }: SettingsPanelProps) {
   const fontFileOptions = getFontFileOptions(fontsCssText);
   const [testStatus, setTestStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -171,6 +175,20 @@ function SettingsPanel({
               </button>
             );
           })}
+        </div>
+      </div>
+      <div className={styles.group}>
+        <div className={styles.switchRow}>
+          <span className={styles.switchLabel}>显示头像</span>
+          <button
+            type="button"
+            className={`${styles.switch} ${showAvatar ? styles.switchOn : ''}`}
+            onClick={() => onShowAvatarChange(!showAvatar)}
+            role="switch"
+            aria-checked={showAvatar}
+          >
+            <span className={styles.switchThumb} />
+          </button>
         </div>
       </div>
     </section>
